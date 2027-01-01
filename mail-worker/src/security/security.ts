@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import userService from '../service/user-service';
 import loginService from '../service/login-service';
 import settingService from '../service/setting-service';
+import openService from '../service/open-service';
 import { t } from '../i18n/i18n'
 import app from '../hono/hono';
 
@@ -16,6 +17,7 @@ const exclude = [
 	'/register',
 	'/setting/websiteConfig',
 	'/webhooks',
+	'/public/genToken',
 	'/telegram',
 	'/test',
 	'/oauth'
@@ -103,6 +105,15 @@ app.use('*', async (c, next) => {
 	});
 
 	if (index > -1) {
+		return await next();
+	}
+
+	if (path === '/public' || path.startsWith('/public/')) {
+		const publicToken = c.req.header(constant.TOKEN_HEADER);
+		const valid = await openService.verifyPublicToken(publicToken);
+		if (!valid) {
+			throw new BizError(t('publicTokenFail'), 401);
+		}
 		return await next();
 	}
 
